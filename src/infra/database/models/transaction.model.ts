@@ -38,7 +38,7 @@ export const TransactionModel = p.pgTable(
     creditCardId: p
       .uuid("credit_card_id")
       .references(() => CreditCardModel.id, { onDelete: "set null" }),
-    installment: p.integer(),
+    installments: p.integer(),
     installmentCurrent: p.integer("installmentCurrent"),
     familyMemberId: p
       .uuid("family_member_id")

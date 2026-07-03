@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { inject, injectable } from "tsyringe";
 import type { DatabaseConnection } from "@/infra/database";
 import { CreditCardModel } from "@/infra/database/models/credit-card.model";
@@ -34,33 +34,21 @@ export class CreditCardRepository {
 
   async create(
     userId: string,
-    data: {
-      name: string;
-      cardLimit: string;
-      closingDay: number;
-      dueDay: number;
-      bestPurchaseDay?: number | null;
-      color: string;
-    }
+    data: typeof CreditCardModel.$inferInsert,
   ) {
-    return this
+    const [creditCard] = await this
       .database.db
       .insert(CreditCardModel)
       .values({ ...data, userId })
       .returning();
+
+    return creditCard ?? null;
   }
 
   async update(
     id: string,
     userId: string,
-    data: Partial<{
-      name: string;
-      cardLimit: string;
-      closingDay: number;
-      dueDay: number;
-      bestPurchaseDay: number;
-      color: string;
-    }>
+    data: Partial<typeof CreditCardModel.$inferInsert>
   ) {
     const [creditCard] = await this
       .database.db
@@ -122,7 +110,7 @@ export class CreditCardRepository {
       .insert(CreditCardInvoiceModel)
       .values({
         referenceMonth,
-        total: String(amount),
+        total: amount.toFixed(2),
         creditCardId: cardId,
         userId,
       }).onConflictDoUpdate({
@@ -214,6 +202,40 @@ export class CreditCardRepository {
         )
       );
 
-    return Number(used);
+    return used;
+  }
+
+  async getInvoiceWithCard(invoiceId: string, userId: string) {
+    const [invoice] = await this
+      .database.db
+      .select({
+        ...getTableColumns(CreditCardInvoiceModel),
+        cardName: CreditCardModel.name,
+      })
+      .from(CreditCardInvoiceModel)
+      .innerJoin(CreditCardModel, eq(CreditCardModel.id, CreditCardInvoiceModel.creditCardId))
+      .where(
+        and(
+          eq(CreditCardInvoiceModel.id, invoiceId),
+          eq(CreditCardInvoiceModel.userId, userId,)
+        )
+      );
+
+    return invoice;
+  }
+
+  async findInvoiceById(invoiceId: string, userId: string) {
+    const [invoice] = await this
+      .database.db
+      .select()
+      .from(CreditCardInvoiceModel)
+      .where(
+        and(
+          eq(CreditCardInvoiceModel.id, invoiceId),
+          eq(CreditCardInvoiceModel.userId, userId)
+        )
+      );
+
+    return invoice ?? null;
   }
 }

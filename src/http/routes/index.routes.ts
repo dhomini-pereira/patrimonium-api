@@ -6,6 +6,7 @@ import type { SwaggerPlugin } from "../plugins/swagger.plugin";
 import type { AccountRoutes } from "./account.routes";
 import type { AuthRoutes } from "./auth.routes";
 import type { CategoryRoutes } from "./category.routes";
+import type { CreditCardRoutes } from "./credit-card.routes";
 
 @injectable()
 export class ServerRoutes {
@@ -14,6 +15,7 @@ export class ServerRoutes {
     @inject("ErrorMiddleware") private errorMiddleware: ErrorMiddleware,
     @inject("LoggerPlugin") private loggerPlugin: LoggerPlugin,
     @inject("AuthRoutes") private authRoutes: AuthRoutes,
+    @inject("CreditCardRoutes") private creditCardRoutes: CreditCardRoutes,
     @inject("CategoryRoutes") private categoryRoutes: CategoryRoutes,
     @inject("AccountRoutes") private accountRoutes: AccountRoutes,
     @inject("SwaggerPlugin") private swaggerPlugin: SwaggerPlugin,
@@ -46,5 +48,6 @@ export class ServerRoutes {
     this.authRoutes.registerRoutes();
     this.categoryRoutes.registerRoutes();
     this.accountRoutes.registerRoutes();
+    this.creditCardRoutes.registerRoutes();
   }
 }
