@@ -7,18 +7,19 @@ import type {
   HookHandlerDoneFunction,
 } from "fastify";
 import { inject, injectable } from "tsyringe";
+import { AbstractPlugin } from "@/core/abstractions/plugin.abstract";
 import type { RequestContext } from "@/infra/contexts/request.context";
 import type { Logger } from "@/infra/logger/logger";
 
 @injectable()
-export class LoggerPlugin {
+export class LoggerPlugin extends AbstractPlugin {
   constructor(
     @inject("RequestContext") private requestContext: RequestContext,
     @inject("Server") private server: FastifyInstance,
     @inject("Logger") private logger: Logger,
-  ) { }
+  ) { super(); }
 
-  registerPlugin() {
+  register() {
     this.server.addHook("onRequest", this.onRequest);
     this.server.addHook("onResponse", this.onResponse);
   }

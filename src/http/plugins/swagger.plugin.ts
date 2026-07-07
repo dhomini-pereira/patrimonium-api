@@ -2,13 +2,15 @@ import { fastifySwagger } from "@fastify/swagger";
 import { fastifySwaggerUi } from "@fastify/swagger-ui";
 import type { FastifyInstance } from "fastify";
 import { inject, injectable } from "tsyringe";
+import { AbstractPlugin } from "@/core/abstractions/plugin.abstract";
 
 @injectable()
-export class SwaggerPlugin {
+export class SwaggerPlugin extends AbstractPlugin {
   constructor(
     @inject("Server") private server: FastifyInstance
-  ) { }
-  registerPlugin() {
+  ) { super(); }
+
+  register() {
     this.server.register(fastifySwagger, {
       swagger: {
         info: {

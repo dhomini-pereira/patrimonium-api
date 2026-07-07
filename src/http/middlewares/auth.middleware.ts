@@ -4,6 +4,7 @@ import { UnauthorizedError } from "@/core/errors/unauthorized.error";
 import type { RequestContext } from "@/infra/contexts/request.context";
 import type { LoggerInstance } from "@/infra/logger/logger-instance";
 import type { JWTProvider } from "@/infra/providers/jwt.provider";
+import { bound } from "@/shared/decorators/bound.decorator";
 
 @injectable()
 export class AuthMiddleware {
@@ -15,7 +16,8 @@ export class AuthMiddleware {
     this.logger = this.requestContext.getLogger()?.child("AuthMiddleware");
   }
 
-  handle = (request: FastifyRequest, _reply: FastifyReply) => {
+  @bound
+  handle(request: FastifyRequest, _reply: FastifyReply) {
     const header = request.headers.authorization;
 
     if (!header || (header && !header.startsWith("Bearer "))) {

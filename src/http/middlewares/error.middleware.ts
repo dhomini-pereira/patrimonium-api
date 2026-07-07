@@ -1,25 +1,28 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { inject, injectable } from "tsyringe";
+import { AbstractMiddleware } from "@/core/abstractions/middleware.abstract";
 import { HTTPError } from "@/core/errors/http.error";
 import { InternalServerError } from "@/core/errors/internal-server.error";
 import type { LoggerInstance } from "@/infra/logger/logger-instance";
+import { bound } from "@/shared/decorators/bound.decorator";
 
 @injectable()
-export class ErrorMiddleware {
+export class ErrorMiddleware extends AbstractMiddleware {
   constructor(
     @inject("Logger") private logger: LoggerInstance,
     @inject("Server") private server: FastifyInstance,
-  ) { }
+  ) { super(); }
 
-  registerMiddleware() {
+  @bound
+  register() {
     this.server.setErrorHandler(this.handle);
   }
 
-  private handle = (err: unknown, _request: FastifyRequest, reply: FastifyReply) => {
+  private handle(err: unknown, _request: FastifyRequest, reply: FastifyReply) {
     this.logger.error("Error", err);
     if (err instanceof HTTPError) {
       return reply.status(err.statusCode).send({
-        message: err.message,
+        cause: err.cause,
       });
     }
 
@@ -29,7 +32,7 @@ export class ErrorMiddleware {
     });
 
     return reply.status(newErr.statusCode).send({
-      message: newErr.message,
+      cause: newErr.cause,
     });
   }
 }

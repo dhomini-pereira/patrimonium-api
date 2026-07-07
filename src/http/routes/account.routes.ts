@@ -1,17 +1,20 @@
 import type { FastifyInstance } from "fastify";
 import { inject, injectable } from "tsyringe";
+import { AbstractRouter } from "@/core/abstractions/router.abstract";
+import { bound } from "@/shared/decorators/bound.decorator";
 import type { AccountController } from "../controllers/account.controller";
 import type { AuthMiddleware } from "../middlewares/auth.middleware";
 
 @injectable()
-export class AccountRoutes {
+export class AccountRoutes extends AbstractRouter {
   constructor(
     @inject("Server") private server: FastifyInstance,
     @inject("AuthMiddleware") private authMiddleware: AuthMiddleware,
     @inject("AccountController") private accountController: AccountController
-  ) { }
+  ) { super(); }
 
-  async registerRoutes() {
+  @bound
+  register() {
     this.server
       .get(
         "/accounts",

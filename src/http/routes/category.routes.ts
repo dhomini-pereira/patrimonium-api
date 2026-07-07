@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { inject, injectable } from "tsyringe";
+import { bound } from "@/shared/decorators/bound.decorator";
 import type { CategoryController } from "../controllers/category.controller";
 import type { AuthMiddleware } from "../middlewares/auth.middleware";
 
@@ -11,7 +12,8 @@ export class CategoryRoutes {
     @inject("AuthMiddleware") private authMiddleware: AuthMiddleware,
   ) { }
 
-  registerRoutes() {
+  @bound
+  register() {
     this.server
       .get(
         "/categories",

@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { inject, injectable } from "tsyringe";
+import { AbstractRouter } from "@/core/abstractions/router.abstract";
+import { bound } from "@/shared/decorators/bound.decorator";
 import type { ErrorMiddleware } from "../middlewares/error.middleware";
 import type { LoggerPlugin } from "../plugins/logger.plugin";
 import type { SwaggerPlugin } from "../plugins/swagger.plugin";
@@ -9,7 +11,7 @@ import type { CategoryRoutes } from "./category.routes";
 import type { CreditCardRoutes } from "./credit-card.routes";
 
 @injectable()
-export class ServerRoutes {
+export class ServerRoutes extends AbstractRouter {
   constructor(
     @inject("Server") private server: FastifyInstance,
     @inject("ErrorMiddleware") private errorMiddleware: ErrorMiddleware,
@@ -19,12 +21,13 @@ export class ServerRoutes {
     @inject("CategoryRoutes") private categoryRoutes: CategoryRoutes,
     @inject("AccountRoutes") private accountRoutes: AccountRoutes,
     @inject("SwaggerPlugin") private swaggerPlugin: SwaggerPlugin,
-  ) {}
+  ) { super(); }
 
-  registerRoutes() {
-    this.swaggerPlugin.registerPlugin();
-    this.loggerPlugin.registerPlugin();
-    this.errorMiddleware.registerMiddleware();
+  @bound
+  register() {
+    this.swaggerPlugin.register();
+    this.loggerPlugin.register();
+    this.errorMiddleware.register();
 
     this.server.get("/health", (_req, reply) => {
       const memoryUsage = process.memoryUsage();
@@ -45,9 +48,9 @@ export class ServerRoutes {
       });
     });
 
-    this.authRoutes.registerRoutes();
-    this.categoryRoutes.registerRoutes();
-    this.accountRoutes.registerRoutes();
-    this.creditCardRoutes.registerRoutes();
+    this.authRoutes.register();
+    this.categoryRoutes.register();
+    this.accountRoutes.register();
+    this.creditCardRoutes.register();
   }
 }

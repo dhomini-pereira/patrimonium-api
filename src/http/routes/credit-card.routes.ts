@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify/types/instance";
 import { inject, injectable } from "tsyringe";
+import { bound } from "@/shared/decorators/bound.decorator";
 import type { CreditCardController } from "../controllers/credit-card.controller";
 import type { AuthMiddleware } from "../middlewares/auth.middleware";
 
@@ -11,7 +12,8 @@ export class CreditCardRoutes {
     @inject("CreditCardController") private creditCardController: CreditCardController,
   ) { }
 
-  registerRoutes() {
+  @bound
+  register() {
     this.server.get("/credit-cards", { preHandler: this.authMiddleware.handle }, this.creditCardController.findAllCreditCards);
     this.server.post("/credit-cards", { preHandler: this.authMiddleware.handle }, this.creditCardController.createCreditCard);
     this.server.put("/credit-cards/:id", { preHandler: this.authMiddleware.handle }, this.creditCardController.updateCreditCard);
