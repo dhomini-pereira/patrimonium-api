@@ -11,28 +11,31 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/shared/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U patrimonium -d patrimonium_db"]
       interval: 5s
-      timeout: 3s
-      retries: 5
+      timeout: 5s
+      retries: 10
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: patrimonium_pgadmin
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: patrimonium_api
     restart: unless-stopped
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@patrimonium.com
-      PGADMIN_DEFAULT_PASSWORD: admin123
+      NODE_ENV: development
+      DATABASE_URL: postgresql://patrimonium:patrimonium123@db:5432/patrimonium_db
+      JWT_SECRET: development-jwt-secret-with-at-least-32-characters
+      JWT_REFRESH_SECRET: development-refresh-secret-with-at-least-32-characters
+      PORT: 3333
+      CORS_ORIGIN: http://localhost:5173
     ports:
-      - "5050:80"
+      - "3333:3333"
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
 
 volumes:
   pgdata:
-  pgadmin_data:

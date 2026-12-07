@@ -17,6 +17,6 @@
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "test", "src/routes", "src/services", "src/repositories", "src/entities", "src/middlewares", "src/config", "src/database", "src/container.ts"]
 }

@@ -1,50 +1,53 @@
-import "reflect-metadata";
-import { buildApp } from "./app";
-import { env } from "./config/env";
-import type { FastifyInstance } from "fastify";
-import type { IncomingMessage, ServerResponse } from "http";
+import { Server as SocketServer } from 'socket.io';
+import { buildApp } from './app';
+import { env } from './shared/config/env';
+import { logger } from './shared/logger';
+import { verifyAccessToken } from './shared/auth/jwt';
+import { attachRealtimeServer } from './shared/realtime';
+import { sql } from './shared/database/client';
+import { getCorsOrigins } from './shared/config/cors';
 
-let app: FastifyInstance | null = null;
+async function start(): Promise<void> {
+  const app = await buildApp();
+  const io = new SocketServer(app.server, {
+    cors: { origin: getCorsOrigins(env.CORS_ORIGIN, env.NODE_ENV), credentials: true },
+  });
+  attachRealtimeServer(io);
 
-async function getApp(): Promise<FastifyInstance> {
-  if (!app) {
-    app = await buildApp();
-    await app.ready();
-  }
-  return app;
-}
-
-// ---------------------------------------------------------------------------
-// Vercel Serverless Handler
-// ---------------------------------------------------------------------------
-// When deployed on Vercel, the VERCEL env var is automatically set.
-// @vercel/node imports this default export and calls it for every request.
-// By awaiting `getApp()` we guarantee that ALL Fastify plugins (including
-// creditCardRoutes and every other route file) are fully registered before
-// the first request is ever processed — eliminating the race-condition that
-// caused "Route POST:/credit-cards not found".
-// ---------------------------------------------------------------------------
-export default async function handler(
-  req: IncomingMessage,
-  res: ServerResponse,
-) {
-  const fastify = await getApp();
-  fastify.server.emit("request", req, res);
-}
-
-// ---------------------------------------------------------------------------
-// Local development — only starts a listening TCP server when NOT on Vercel
-// ---------------------------------------------------------------------------
-if (!process.env.VERCEL) {
-  (async () => {
-    const fastify = await buildApp();
-
+  io.use(async (socket, next) => {
     try {
-      await fastify.listen({ port: env.PORT, host: "0.0.0.0" });
-      console.log(`🚀 Server running on http://localhost:${env.PORT}`);
-    } catch (err) {
-      fastify.log.error(err);
-      process.exit(1);
+      const token = typeof socket.handshake.auth.token === 'string' ? socket.handshake.auth.token : '';
+      const claims = verifyAccessToken(token);
+      const [session] = await sql`
+        SELECT s.id
+        FROM auth_sessions s
+        JOIN users u ON u.id = s.user_id
+        JOIN families f ON f.id = u.family_id
+        WHERE s.id = ${claims.sessionId}
+          AND s.user_id = ${claims.sub}
+          AND u.family_id = ${claims.familyId}
+          AND f.status = 'active'
+          AND u.deleted_at IS NULL
+          AND s.revoked_at IS NULL
+          AND s.expires_at > NOW()
+      `;
+      if (!session) throw new Error('UNAUTHORIZED');
+      socket.data.auth = claims;
+      next();
+    } catch {
+      next(new Error('UNAUTHORIZED'));
     }
-  })();
+  });
+  io.on('connection', (socket) => {
+    const auth = socket.data.auth as { familyId: string; sub: string; sessionId: string } | undefined;
+    if (!auth) return;
+    socket.join(`family:${auth.familyId}`);
+    socket.join(`user:${auth.sub}`);
+    socket.join(`session:${auth.sessionId}`);
+  });
+
+  await app.listen({ port: env.PORT, host: '0.0.0.0' });
+  logger.info('Patrimonium API started', { httpPort: env.PORT });
 }
+
+void start();

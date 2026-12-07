@@ -1,132 +1,101 @@
-# Nexo — Back-end
+# Patrimonium API
 
-API REST do aplicativo financeiro **Nexo**, construída com Fastify e PostgreSQL.
+API financeira privada do Patrimonium, construída com Fastify, TypeScript strict, PostgreSQL e Drizzle ORM.
 
 ## Tecnologias
 
-- **Runtime:** Node.js + TypeScript
-- **Framework:** Fastify 5
-- **Banco de dados:** PostgreSQL (Neon)
-- **Autenticação:** JWT (access + refresh token rotation)
-- **Hash de senhas:** bcryptjs
-- **Injeção de dependência:** tsyringe
-- **Push notifications:** expo-server-sdk
-- **Deploy:** Vercel (Serverless)
+- Node.js 24
+- Fastify
+- Drizzle ORM
+- PostgreSQL
+- Zod
+- Argon2
+- JWT
+- Socket.io
+- Winston
+- Swagger/OpenAPI
+- Vitest
+- Docker
+- npm
 
-## Estrutura do projeto
-
-```
-src/
-├── app.ts                  # Configuração do Fastify (CORS, rotas, health check)
-├── server.ts               # Entrypoint — inicializa o servidor
-├── container.ts            # Registro de dependências (tsyringe)
-├── config/
-│   ├── database.ts         # Pool de conexão PostgreSQL
-│   └── env.ts              # Variáveis de ambiente
-├── database/
-│   ├── schema.sql          # DDL completo do banco
-│   └── migrate.ts          # Script de migração
-├── entities/
-│   └── index.ts            # Interfaces e DTOs
-├── middlewares/
-│   └── authMiddleware.ts   # Extrai e valida JWT no preHandler
-├── repositories/           # Acesso ao banco (queries SQL)
-│   ├── AccountRepository.ts
-│   ├── CategoryRepository.ts
-│   ├── CreditCardRepository.ts
-│   ├── GoalRepository.ts
-│   ├── InvestmentRepository.ts
-│   ├── RefreshTokenRepository.ts
-│   ├── TransactionRepository.ts
-│   └── UserRepository.ts
-├── routes/                 # Endpoints HTTP
-│   ├── accounts.ts
-│   ├── auth.ts
-│   ├── categories.ts
-│   ├── creditCards.ts
-│   ├── cron.ts             # Vercel Cron — processa recorrências
-│   ├── goals.ts
-│   ├── investments.ts
-│   ├── pushTokens.ts
-│   └── transactions.ts
-└── services/               # Regras de negócio
-    ├── AccountService.ts
-    ├── AuthService.ts
-    ├── CategoryService.ts
-    ├── CreditCardService.ts
-    ├── GoalService.ts
-    ├── InvestmentService.ts
-    └── TransactionService.ts
-```
-
-## Variáveis de ambiente
-
-| Variável             | Descrição                                      |
-| -------------------- | ---------------------------------------------- |
-| `DATABASE_URL`       | Connection string do PostgreSQL (Neon)          |
-| `JWT_SECRET`         | Segredo para assinar access tokens              |
-| `JWT_REFRESH_SECRET` | Segredo para assinar refresh tokens             |
-| `CRON_SECRET`        | Token de autorização para o endpoint de cron    |
-| `PORT`               | Porta do servidor (padrão: 3333)                |
-
-## Como rodar
+## Desenvolvimento
 
 ```bash
-# Instalar dependências
 npm install
-
-# Rodar migrations
-npm run migrate
-
-# Iniciar em modo desenvolvimento (hot reload)
+cp .env.example .env
+npm run db:migrate
 npm run dev
-
-# Build para produção
-npm run build
-npm start
 ```
 
-## Endpoints principais
+`npm run db:migrate` aplica as migrações em uma transação e registra cada versão em `schema_migrations`. Tabelas incompatíveis da instalação legada são preservadas com o prefixo `legacy_`; categorias compatíveis são copiadas para o schema atual.
 
-| Método | Rota                                   | Descrição                          |
-| ------ | -------------------------------------- | ---------------------------------- |
-| POST   | `/auth/register`                       | Cadastro de usuário                |
-| POST   | `/auth/login`                          | Login                              |
-| POST   | `/auth/refresh`                        | Renovação de tokens                |
-| POST   | `/auth/logout`                         | Logout                             |
-| GET    | `/auth/me`                             | Dados do usuário autenticado       |
-| PUT    | `/auth/profile`                        | Atualizar perfil                   |
-| GET    | `/accounts`                            | Listar contas                      |
-| POST   | `/accounts`                            | Criar conta                        |
-| PUT    | `/accounts/:id`                        | Atualizar conta                    |
-| DELETE | `/accounts/:id`                        | Excluir conta                      |
-| GET    | `/transactions`                        | Listar transações                  |
-| POST   | `/transactions`                        | Criar transação                    |
-| PUT    | `/transactions/:id`                    | Atualizar transação                |
-| DELETE | `/transactions/:id`                    | Excluir transação                  |
-| POST   | `/transfers`                           | Transferência entre contas         |
-| GET    | `/transactions/:id/children`           | Filhas de uma recorrência          |
-| PUT    | `/transactions/:id/pause`              | Pausar/despausar recorrência       |
-| DELETE | `/transactions/:id/recurrence`         | Excluir recorrência + histórico    |
-| GET    | `/categories`                          | Listar categorias                  |
-| POST   | `/categories`                          | Criar categoria                    |
-| PUT    | `/categories/:id`                      | Atualizar categoria                |
-| DELETE | `/categories/:id`                      | Excluir categoria                  |
-| GET    | `/investments`                         | Listar investimentos               |
-| POST   | `/investments`                         | Criar investimento                 |
-| PUT    | `/investments/:id`                     | Atualizar investimento             |
-| DELETE | `/investments/:id`                     | Excluir investimento               |
-| GET    | `/goals`                               | Listar metas                       |
-| POST   | `/goals`                               | Criar meta                         |
-| PUT    | `/goals/:id`                           | Atualizar meta                     |
-| DELETE | `/goals/:id`                           | Excluir meta                       |
-| GET    | `/credit-cards`                        | Listar cartões de crédito          |
-| POST   | `/credit-cards`                        | Criar cartão                       |
-| PUT    | `/credit-cards/:id`                    | Atualizar cartão                   |
-| DELETE | `/credit-cards/:id`                    | Excluir cartão                     |
-| GET    | `/credit-cards/:id/invoices`           | Faturas de um cartão               |
-| POST   | `/credit-cards/invoices/:invoiceId/pay`| Pagar fatura                       |
-| POST   | `/push-token`                          | Registrar push token               |
-| DELETE | `/push-token`                          | Remover push token                 |
-| GET    | `/api/cron/recurrences`                | Processar recorrências (Vercel Cron)|
-| GET    | `/health`                              | Health check                       |
+Com Docker Desktop ativo:
+
+```bash
+docker compose up --build
+```
+
+## Scripts
+
+```bash
+npm run build
+npm test
+npm run db:migrate
+npm run db:reset
+npm run db:generate
+npm run db:push
+```
+
+`npm run db:reset` apaga e recria todo o schema `public` e seus dados. Por segurança, só funciona com `DATABASE_URL` apontando para `localhost/patrimonium_db` e confirmação explícita:
+
+```powershell
+$env:PATRIMONIUM_RESET_CONFIRM = "patrimonium_db"
+npm run db:reset
+Remove-Item Env:\PATRIMONIUM_RESET_CONFIRM
+```
+
+Use somente quando puder perder todos os dados locais.
+
+## Documentação
+
+Após iniciar a API:
+
+- Health: `http://localhost:3333/health`
+- Swagger: `http://localhost:3333/docs`
+
+## Modelo financeiro
+
+O sistema utiliza um único `Meu Saldo` familiar armazenado em `balance_state` e atualizado por um ledger append-only em `balance_ledger`.
+
+- Receitas confirmadas aumentam Meu Saldo.
+- Despesas confirmadas reduzem Meu Saldo.
+- Movimentos planejados não alteram Meu Saldo.
+- Compras no cartão não alteram Meu Saldo imediatamente.
+- Pagamentos de fatura reduzem Meu Saldo uma vez e não duplicam as compras.
+- Metas e avaliações patrimoniais não alteram Meu Saldo automaticamente.
+
+`GET /api/v1/transactions?month=AAAA-MM` retorna os lançamentos do mês junto às parcelas de cartão e às ocorrências previstas das assinaturas ativas. As parcelas vêm de `card_installments` e mantêm seu número/total; assinaturas são projetadas pela periodicidade a partir de `next_charge_on`, sem criar linhas em `transactions`. Compras no cartão são representadas pelas parcelas, evitando repetir o valor total da compra.
+
+Sessões web e mobile usam refresh tokens com validade deslizante de sete dias. Cada renovação rotaciona o refresh token e estende a validade da sessão; a sessão expira após sete dias sem renovação.
+
+## Resumo analítico
+
+- `GET /api/v1/analytics/overview` inclui, além do resumo do mês, despesas planejadas com vencimento nos próximos 30 dias em `upcomingCommitments`.
+- `GET /api/v1/analytics/cashflow?months=12` retorna até 12 períodos mensais com receitas/despesas confirmadas, valores planejados e saldo histórico ao fim de cada mês. O saldo histórico é reconstruído a partir das variações registradas no ledger.
+- `GET /api/v1/transactions?month=AAAA-MM` também inclui recorrências em dia útil e parcelas de bens. A previsão web parte do saldo confirmado e soma somente compromissos planejados com data atual ou futura, evitando contar lançamentos já confirmados novamente.
+- `GET /api/v1/market-quotes` retorna Bitcoin, MXRF11 e USD convertidos para BRL, com cache de 60 segundos.
+
+Metas (`/api/v1/goals`), bens (`/api/v1/assets`), investimentos (`/api/v1/investments`) e dívidas (`/api/v1/debt`) são registros manuais. Assinaturas (`/api/v1/subscriptions`) geram somente projeções visuais; não existe geração automática de transações recorrentes.
+
+Ao cadastrar um bem com `installmentPlan` (`amount`, `count` e `firstDueOn`), a API cria as parcelas mensais como transações de despesa planejadas vinculadas ao bem. Elas aparecem em `/api/v1/transactions?month=AAAA-MM` sem alterar o saldo confirmado.
+
+## Cadastro e Núcleo Familiar
+
+O cadastro sem `familyId` cria um espaço pessoal, sem vincular a conta a outra família. A afiliação é feita depois do login:
+
+- `POST /api/v1/family/invitations` cria um convite de uso único, válido por 24 horas.
+- `POST /api/v1/family/affiliations` recebe `{ "code": "..." }` e vincula a conta ao núcleo do convite.
+- Cada Núcleo Familiar pode ter até duas contas. A conta que vai se vincular precisa estar em um espaço pessoal sem dados financeiros.
+- A migração `0004_family_invitations` é aplicada por `npm run db:migrate`.
+
+O campo `familyId` no cadastro permanece disponível para compatibilidade com clientes existentes; o app mobile não o solicita nem o envia.
