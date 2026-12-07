@@ -27,6 +27,12 @@ npm run db:migrate
 npm run dev
 ```
 
+## Deploy na Vercel
+
+Configure o diretório do projeto como `patrimonium-api` e cadastre `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` e `CORS_ORIGIN` nas variáveis de ambiente da Vercel. Use uma URL PostgreSQL acessível pela internet, preferencialmente com pooling, e aplique as migrações antes de usar a API (`npm run db:migrate`).
+
+A Vercel publica os endpoints HTTP sob `/api/*`; a checagem de saúde fica disponível em `/api/health`. O servidor Socket.IO é iniciado somente no modo local: Vercel Functions não mantém conexões WebSocket persistentes, então eventos em tempo real precisam de um serviço WebSocket hospedado separadamente.
+
 `npm run db:migrate` aplica as migrações em uma transação e registra cada versão em `schema_migrations`. Tabelas incompatíveis da instalação legada são preservadas com o prefixo `legacy_`; categorias compatíveis são copiadas para o schema atual.
 
 Com Docker Desktop ativo:

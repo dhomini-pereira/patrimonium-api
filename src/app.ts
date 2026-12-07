@@ -68,7 +68,9 @@ export async function buildApp() {
     done();
   });
 
-  app.get('/health', async () => ({ status: 'ok', timestamp: new Date().toISOString() }));
+  const healthCheck = async () => ({ status: 'ok', timestamp: new Date().toISOString() });
+  app.get('/health', healthCheck);
+  app.get('/api/health', healthCheck);
   await app.register(authRoutes);
   await app.register(familyRoutes);
   await app.register(balanceRoutes);
