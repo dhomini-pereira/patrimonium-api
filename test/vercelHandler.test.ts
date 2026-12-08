@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import type { AddressInfo, Server } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import handler from '../api/[...path]';
+import handler from '../api/index';
 
 describe('Vercel HTTP handler', () => {
   let server: Server;
@@ -24,8 +24,8 @@ describe('Vercel HTTP handler', () => {
     });
   });
 
-  it('serves the API health check through the catch-all function', async () => {
-    const response = await fetch(`${address}/api/health`);
+  it('serves the API health check through the shared function', async () => {
+    const response = await fetch(`${address}/api/index?__api_path=%2Fapi%2Fhealth`);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ status: 'ok' });
@@ -33,7 +33,7 @@ describe('Vercel HTTP handler', () => {
 
   it('accepts CORS preflight requests from any origin without credentialed cookies', async () => {
     const origin = 'https://any-origin.example';
-    const response = await fetch(`${address}/api/health`, {
+    const response = await fetch(`${address}/api/index?__api_path=%2Fapi%2Fv1%2Fauth%2Flogin`, {
       method: 'OPTIONS',
       headers: {
         origin,
@@ -43,7 +43,7 @@ describe('Vercel HTTP handler', () => {
     });
 
     expect(response.status).toBe(204);
-    expect(response.headers.get('access-control-allow-origin')).toBe(origin);
+    expect(response.headers.get('access-control-allow-origin')).toBe('*');
     expect(response.headers.get('access-control-allow-credentials')).toBeNull();
   }, 15_000);
 });
