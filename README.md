@@ -27,11 +27,15 @@ npm run db:migrate
 npm run dev
 ```
 
-## Deploy na Vercel
+## Deploy na Render via GHCR
 
-Configure o diretório do projeto como `patrimonium-api` e cadastre `DATABASE_URL`, `JWT_SECRET`, `JWT_REFRESH_SECRET` e `CORS_ORIGIN` nas variáveis de ambiente da Vercel. Use uma URL PostgreSQL acessível pela internet, preferencialmente com pooling, e aplique as migrações antes de usar a API (`npm run db:migrate`).
+O workflow `.github/workflows/deploy.yml` chama o pipeline compartilhado, que constrói a imagem Docker para `linux/amd64`, publica `ghcr.io/dhomini-pereira/patrimonium-api` com as tags `latest` e `sha-<commit>`, e solicita à Render o deploy da tag imutável daquele commit.
 
-A Vercel publica os endpoints HTTP sob `/api/*`; a checagem de saúde fica disponível em `/api/health`. O servidor Socket.IO é iniciado somente no modo local: Vercel Functions não mantém conexões WebSocket persistentes, então eventos em tempo real precisam de um serviço WebSocket hospedado separadamente.
+Configure o secret `RENDER_DEPLOY_HOOK_URL` no repositório GitHub com o deploy hook do serviço Render. Como o pacote GHCR é privado por padrão, crie na Render uma credencial de registro chamada `patrimonium-api-ghcr`, usando seu usuário GitHub e um Personal Access Token com permissão `read:packages`; o nome deve corresponder ao `render.yaml`. Alternativamente, torne o pacote público e remova `image.creds` do Blueprint.
+
+O Blueprint gera `JWT_SECRET` e `JWT_REFRESH_SECRET`; informe `DATABASE_URL` de um PostgreSQL acessível pela Render e `CORS_ORIGIN` com a origem HTTPS do frontend, por exemplo `https://patrimonium-web.pages.dev`. Após o primeiro deploy, aplique as migrações no container com `node dist/shared/database/migrate.js` antes de usar a API.
+
+A Render executa o servidor HTTP e Socket.IO no mesmo container. A URL pública do serviço serve tanto para a API quanto para o WebSocket. O workflow reutilizável está em `infrastructure/.github/workflows/deploy-backend.yaml`.
 
 `npm run db:migrate` aplica as migrações em uma transação e registra cada versão em `schema_migrations`. Tabelas incompatíveis da instalação legada são preservadas com o prefixo `legacy_`; categorias compatíveis são copiadas para o schema atual.
 
