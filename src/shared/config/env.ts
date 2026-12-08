@@ -7,7 +7,6 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   JWT_REFRESH_SECRET: z.string().min(32),
   PORT: z.coerce.number().int().positive().default(3333),
-  CORS_ORIGIN: z.string().default('http://localhost:5173'),
 });
 
 export const env = schema.parse({
@@ -16,5 +15,4 @@ export const env = schema.parse({
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
   PORT: process.env.PORT,
-  CORS_ORIGIN: process.env.CORS_ORIGIN,
 });

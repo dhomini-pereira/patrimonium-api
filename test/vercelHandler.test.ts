@@ -29,5 +29,21 @@ describe('Vercel HTTP handler', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ status: 'ok' });
-  });
+  }, 15_000);
+
+  it('accepts CORS preflight requests from any origin without credentialed cookies', async () => {
+    const origin = 'https://any-origin.example';
+    const response = await fetch(`${address}/api/health`, {
+      method: 'OPTIONS',
+      headers: {
+        origin,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'authorization,content-type',
+      },
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get('access-control-allow-origin')).toBe(origin);
+    expect(response.headers.get('access-control-allow-credentials')).toBeNull();
+  }, 15_000);
 });

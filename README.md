@@ -35,7 +35,8 @@ Configure estas variáveis no projeto Vercel, para Production e Preview:
 
 - `DATABASE_URL`: URL PostgreSQL acessível pela Vercel, preferencialmente com pooling.
 - `JWT_SECRET` e `JWT_REFRESH_SECRET`: segredos distintos com pelo menos 32 caracteres.
-- `CORS_ORIGIN`: origem HTTPS do frontend, por exemplo `https://patrimonium-web.pages.dev`. Múltiplas origens podem ser separadas por vírgula.
+
+O CORS aceita requisições de qualquer origem; não é necessário configurar `CORS_ORIGIN`.
 
 O health check fica em `/api/health`. Aplique as migrações ao banco antes de usar a API (`npm run db:migrate` com `DATABASE_URL` apontando para o banco de produção).
 

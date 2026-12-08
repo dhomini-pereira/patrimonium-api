@@ -25,8 +25,7 @@ export async function buildApp() {
 
   await app.register(helmet);
   await app.register(cors, {
-    origin: getCorsOrigins(env.CORS_ORIGIN, env.NODE_ENV),
-    credentials: true,
+    origin: getCorsOrigins(),
   });
   await app.register(rateLimit, { max: 200, timeWindow: '1 minute' });
   await app.register(swagger, {

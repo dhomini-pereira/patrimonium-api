@@ -10,7 +10,7 @@ import { getCorsOrigins } from './shared/config/cors';
 async function start(): Promise<void> {
   const app = await buildApp();
   const io = new SocketServer(app.server, {
-    cors: { origin: getCorsOrigins(env.CORS_ORIGIN, env.NODE_ENV), credentials: true },
+    cors: { origin: getCorsOrigins() },
   });
   attachRealtimeServer(io);
 
