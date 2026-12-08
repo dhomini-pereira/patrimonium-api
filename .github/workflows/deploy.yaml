@@ -1,0 +1,16 @@
+name: Deploy - Patrimonium API
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: dhomini-pereira/infrastructure/.github/workflows/vercel-deploy-api.yaml@master
+    secrets: inherit
+

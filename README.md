@@ -27,15 +27,19 @@ npm run db:migrate
 npm run dev
 ```
 
-## Deploy na Render via GHCR
+## Deploy na Vercel
 
-O workflow `.github/workflows/deploy.yml` chama o pipeline compartilhado, que constrói a imagem Docker para `linux/amd64`, publica `ghcr.io/dhomini-pereira/patrimonium-api` com as tags `latest` e `sha-<commit>`, e solicita à Render o deploy da tag imutável daquele commit.
+Importe o repositório `patrimonium-api` na Vercel, com o diretório raiz do projeto e o preset `Other`. A função catch-all em `api/[...path].ts` encaminha `/api/*` para o Fastify; `vercel.json` define o tempo máximo da função. A Vercel pode fazer os deploys automaticamente pela integração GitHub.
 
-Configure o secret `RENDER_DEPLOY_HOOK_URL` no repositório GitHub com o deploy hook do serviço Render. Como o pacote GHCR é privado por padrão, crie na Render uma credencial de registro chamada `patrimonium-api-ghcr`, usando seu usuário GitHub e um Personal Access Token com permissão `read:packages`; o nome deve corresponder ao `render.yaml`. Alternativamente, torne o pacote público e remova `image.creds` do Blueprint.
+Configure estas variáveis no projeto Vercel, para Production e Preview:
 
-O Blueprint gera `JWT_SECRET` e `JWT_REFRESH_SECRET`; informe `DATABASE_URL` de um PostgreSQL acessível pela Render e `CORS_ORIGIN` com a origem HTTPS do frontend, por exemplo `https://patrimonium-web.pages.dev`. Após o primeiro deploy, aplique as migrações no container com `node dist/shared/database/migrate.js` antes de usar a API.
+- `DATABASE_URL`: URL PostgreSQL acessível pela Vercel, preferencialmente com pooling.
+- `JWT_SECRET` e `JWT_REFRESH_SECRET`: segredos distintos com pelo menos 32 caracteres.
+- `CORS_ORIGIN`: origem HTTPS do frontend, por exemplo `https://patrimonium-web.pages.dev`. Múltiplas origens podem ser separadas por vírgula.
 
-A Render executa o servidor HTTP e Socket.IO no mesmo container. A URL pública do serviço serve tanto para a API quanto para o WebSocket. O workflow reutilizável está em `infrastructure/.github/workflows/deploy-backend.yaml`.
+O health check fica em `/api/health`. Aplique as migrações ao banco antes de usar a API (`npm run db:migrate` com `DATABASE_URL` apontando para o banco de produção).
+
+Vercel Functions executa a API HTTP, mas não mantém Socket.IO/WebSocket persistente; os eventos em tempo real não são garantidos nessa hospedagem. O servidor Socket.IO continua disponível no modo local.
 
 `npm run db:migrate` aplica as migrações em uma transação e registra cada versão em `schema_migrations`. Tabelas incompatíveis da instalação legada são preservadas com o prefixo `legacy_`; categorias compatíveis são copiadas para o schema atual.
 
