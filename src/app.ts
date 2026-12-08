@@ -15,7 +15,6 @@ import { wealthRoutes } from './modules/wealth/routes';
 import { analyticsRoutes } from './modules/analytics/routes';
 import { familyRoutes } from './modules/family/routes';
 import { marketQuoteRoutes } from './modules/market-quotes/routes';
-import { getCorsOrigins } from './shared/config/cors';
 import { env } from './shared/config/env';
 import { logger } from './shared/logger';
 import { emitFamilyUpdate } from './shared/realtime';
@@ -25,7 +24,7 @@ export async function buildApp() {
 
   await app.register(helmet);
   await app.register(cors, {
-    origin: getCorsOrigins(),
+    origin: '*'
   });
   await app.register(rateLimit, { max: 200, timeWindow: '1 minute' });
   await app.register(swagger, {

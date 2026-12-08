@@ -5,13 +5,10 @@ import { logger } from './shared/logger';
 import { verifyAccessToken } from './shared/auth/jwt';
 import { attachRealtimeServer } from './shared/realtime';
 import { sql } from './shared/database/client';
-import { getCorsOrigins } from './shared/config/cors';
 
 async function start(): Promise<void> {
   const app = await buildApp();
-  const io = new SocketServer(app.server, {
-    cors: { origin: getCorsOrigins() },
-  });
+  const io = new SocketServer(app.server);
   attachRealtimeServer(io);
 
   io.use(async (socket, next) => {
